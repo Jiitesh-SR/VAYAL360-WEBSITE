@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAYAL360 — Smart Sprinkler & Crop Monitor</title>
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --primary: #059663;
+      --primary-light: #10b981;
+      --primary-dark: #065f46;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      color: var(--text-main);
+    }
+
+    /* Mobile App Container */
+    .phone-frame {
+      width: 100%;
+      max-width: 410px;
+      background: var(--card);
+      border-radius: 32px;
+      box-shadow: 0 20px 45px rgba(5, 150, 99, 0.16);
+      border: 6px solid #1e293b;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top-bar {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 54px;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .notif-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none; /* Hidden on Profile Page */
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s ease;
+    }
+
+    .notif-btn.visible {
+      display: flex;
+    }
+
+    .notif-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .notif-count {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    /* Notification Drawer */
+    .notif-drawer {
+      display: none;
+      background: #f8fafc;
+      border-bottom: 1.5px solid var(--border);
+      padding: 14px 18px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .notif-drawer.open {
+      display: block;
+    }
+
+    .notif-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .close-notif {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .notif-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .notif-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .notif-item.alert {
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .notif-item.info {
+      background: var(--success-bg);
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+
+    .screen {
+      padding: 22px 20px 26px;
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* SCREEN 1: USER PROFILE */
+    .profile-hero {
+      text-align: center;
+      padding: 16px 0 20px;
+    }
+
+    .avatar {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+      color: white;
+      font-size: 1.7rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 10px 20px rgba(16, 185, 129, 0.25);
+    }
+
+    .profile-name {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: 0.4px;
+    }
+
+    .profile-role {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .profile-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-top: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .profile-card:hover {
+      border-color: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(5, 150, 99, 0.1);
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .info-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .btn-open {
+      width: 100%;
+      margin-top: 20px;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary-light), var(--primary));
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(5, 150, 99, 0.28);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-open:active {
+      transform: scale(0.98);
+    }
+
+    /* SCREEN 2: FIELD MONITOR */
+    .nav-back {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .back-btn {
+      background: #f1f5f9;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .crop-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 1. CROP GROWING IN SOIL VISUAL */
+    .soil-box {
+      background: linear-gradient(180deg, #e0f2fe 0%, #f0fdf4 68%, #78350f 68%, #451a03 100%);
+      border-radius: 22px;
+      height: 155px;
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .crop-tag {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .plant-svg {
+      width: 90px;
+      height: 90px;
+      margin-bottom: 18px;
+      z-index: 2;
+      transition: transform 0.4s ease;
+    }
+
+    .soil-label {
+      color: #fef3c7;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      z-index: 2;
+    }
+
+    /* Water droplets animation when pump is ON */
+    .drops {
+      position: absolute;
+      top: 12px;
+      width: 100%;
+      display: none;
+      justify-content: space-around;
+      padding: 0 35px;
+      font-size: 1.1rem;
+      animation: fall 1s infinite linear;
+    }
+
+    .drops.active {
+      display: flex;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(55px); opacity: 0; }
+    }
+
+    /* 2. CIRCULAR WATER IN SOIL GAUGE */
+    .section-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .circle-wrap {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--danger);
+      transition: background 0.35s ease;
+    }
+
+    .circle-wrap.low,
+    .circle-wrap.high {
+      background: var(--danger);
+    }
+
+    .circle-wrap.normal {
+      background: var(--success);
+    }
+
+    .circle-inner {
+      width: 102px;
+      height: 102px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .moisture-pct {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .moisture-sub {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--danger);
+      margin-top: 2px;
+    }
+
+    .circle-wrap.normal .moisture-sub {
+      color: var(--success);
+    }
+
+    .moisture-hint {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* 3. IRRIGATION ON / OFF BUTTON */
+    .pump-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+    }
+
+    .pump-status-text {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .pump-timer {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .power-btn {
+      padding: 12px 24px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: #e2e8f0;
+      color: #475569;
+      transition: all 0.2s ease;
+    }
+
+    .power-btn.on {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 6px 16px rgba(5, 150, 99, 0.35);
+    }
+
+    /* 4. CLOG DETECTION INDICATION */
+    .clog-card {
+      border-radius: 20px;
+      padding: 14px 16px;
+      border: 1.5px solid #bbf7d0;
+      background: #f0fdf4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.25s ease;
+    }
+
+    .clog-card.alert {
+      border-color: #fecaca;
+      background: var(--danger-bg);
+    }
+
+    .clog-info {
+      text-align: left;
+    }
+
+    .clog-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .clog-card.alert .clog-title {
+      color: var(--danger);
+    }
+
+    .clog-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .clog-test-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-frame">
+    <!-- Top App Header -->
+    <div class="top-bar">
+      <div class="brand">🌱 VAYAL360</div>
+      <button class="notif-btn" id="notifBtn" onclick="toggleNotifications()">
+        🔔 Alerts <span class="notif-count" id="notifBadge">2</span>
+      </button>
+    </div>
+
+    <!-- Notification Alerts Drawer (Only accessible on Second Page) -->
+    <div class="notif-drawer" id="notifDrawer">
+      <div class="notif-header">
+        <span>Irrigation & Clog Alerts</span>
+        <button class="close-notif" onclick="toggleNotifications()">Close ✕</button>
+      </div>
+      <div class="notif-item alert" id="irrigationAlertItem">
+        💧 <strong>Irrigation Alert:</strong> Soil moisture is below ideal threshold for current crop. Check sprinkler status.
+      </div>
+      <div class="notif-item info" id="clogAlertItem">
+        ✅ <strong>Clog Alert:</strong> Sprinkler nozzle flow is normal. Piezo vibration active.
+      </div>
+    </div>
+
+    <!-- SCREEN 1: USER PROFILE -->
+    <div id="profileScreen" class="screen active">
+      <div class="profile-hero">
+        <div class="avatar">UN</div>
+        <div class="profile-name">USER NAME</div>
+        <div class="profile-role">Smart Terrace & Small-Scale Grower</div>
+      </div>
+
+      <div class="profile-card" onclick="openDashboard()">
+        <div class="info-row">
+          <span class="info-label">Active Plot</span>
+          <span class="info-val">Zone A — Home Garden</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Field Node (ESP32 #1)</span>
+          <span class="info-val"><span class="status-dot"></span>Online</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Piezo Clog Node (#2)</span>
+          <span class="info-val"><span class="status-dot"></span>Active</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Current Crop</span>
+          <span class="info-val" id="profileCropLabel">Tomato (Low — 22%)</span>
+        </div>
+      </div>
+
+      <button class="btn-open" onclick="openDashboard()">
+        Open Crop & Soil Monitor →
+      </button>
+    </div>
+
+    <!-- SCREEN 2: CROP, SOIL WATER, ON/OFF & CLOG INDICATION -->
+    <div id="dashboardScreen" class="screen">
+      <div class="nav-back">
+        <button class="back-btn" onclick="openProfile()">← Profile</button>
+        <div class="crop-pills">
+          <button class="pill active" onclick="selectCrop('tomato', this)">Tomato</button>
+          <button class="pill" onclick="selectCrop('chilli', this)">Chilli</button>
+          <button class="pill" onclick="selectCrop('okra', this)">Okra</button>
+        </div>
+      </div>
+
+      <!-- 1. CROP GROWING IN SOIL -->
+      <div class="soil-box">
+        <div class="crop-tag" id="cropBadge">🌿 Crop: Tomato (Low)</div>
+        <div class="drops" id="waterDrops">💧 💧 💧</div>
+        <!-- Simple Clean Plant SVG -->
+        <svg class="plant-svg" viewBox="0 0 100 100">
+          <path d="M50 95 L50 35" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+          <path d="M50 65 Q25 55 22 38 Q42 38 50 58" fill="#22c55e"/>
+          <path d="M50 55 Q75 45 78 28 Q58 28 50 48" fill="#16a34a"/>
+          <path d="M50 38 Q32 22 38 10 Q52 18 50 35" fill="#4ade80"/>
+          <circle cx="34" cy="52" r="5" fill="#ef4444" id="fruitDot1"/>
+          <circle cx="66" cy="42" r="5" fill="#ef4444" id="fruitDot2"/>
+        </svg>
+        <div class="soil-label">CAPACITIVE SOIL SENSOR v1.2 EMBEDDED</div>
+      </div>
+
+      <!-- 2. CIRCULAR WATER IN SOIL PERCENTAGE -->
+      <div class="section-card">
+        <div class="section-title">Water Content in Soil</div>
+        <div class="circle-wrap low" id="moistureRing">
+          <div class="circle-inner">
+            <div class="moisture-pct" id="moisturePct">22%</div>
+            <div class="moisture-sub" id="moistureStatus">LOW</div>
+          </div>
+        </div>
+        <div class="moisture-hint" id="moistureHint">Tomato: Low moisture — turn ON irrigation</div>
+      </div>
+
+      <!-- 3. IRRIGATION ON / OFF BUTTON -->
+      <div class="section-card">
+        <div class="pump-row">
+          <div>
+            <div class="section-title" style="margin-bottom: 4px;">Irrigation Sprinkler</div>
+            <div class="pump-status-text" id="pumpText">System OFF</div>
+            <div class="pump-timer" id="pumpSub">15-min emergency auto-shutoff ready</div>
+          </div>
+          <button class="power-btn" id="pumpBtn" onclick="togglePump()">OFF</button>
+        </div>
+      </div>
+
+      <!-- 4. CLOG DETECTION INDICATION -->
+      <div class="clog-card" id="clogCard">
+        <div class="clog-info">
+          <div class="clog-title" id="clogTitle">✅ Nozzle Flow: Normal</div>
+          <div class="clog-desc" id="clogDesc">Piezo sensor detects steady vibration</div>
+        </div>
+        <button class="clog-test-btn" onclick="toggleClog()">Test Clog</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cropPresets = {
+      tomato: {
+        name: "Tomato",
+        pct: "22%",
+        level: "low",
+        label: "LOW",
+        fruitColor: "#ef4444",
+        hint: "Tomato: Low moisture — turn ON irrigation",
+        alertText: "💧 Irrigation Alert: Tomato soil moisture is LOW (22%). Switch ON sprinkler."
+      },
+      chilli: {
+        name: "Chilli",
+        pct: "55%",
+        level: "normal",
+        label: "NORMAL",
+        fruitColor: "#dc2626",
+        hint: "Chilli: Moisture is in normal range",
+        alertText: "💧 Irrigation Alert: Chilli soil moisture is NORMAL (55%). No urgent watering needed."
+      },
+      okra: {
+        name: "Okra",
+        pct: "82%",
+        level: "high",
+        label: "HIGH",
+        fruitColor: "#84cc16",
+        hint: "Okra: High moisture — keep irrigation OFF",
+        alertText: "💧 Irrigation Alert: Okra soil moisture is HIGH (82%). Keep sprinkler OFF to avoid overwatering."
+      }
+    };
+
+    let currentCropKey = "tomato";
+    let isPumpOn = false;
+    let isClogged = false;
+
+    function toggleNotifications() {
+      document.getElementById("notifDrawer").classList.toggle("open");
+    }
+
+    function updateNotifications() {
+      const crop = cropPresets[currentCropKey];
+      const irrItem = document.getElementById("irrigationAlertItem");
+      const clogItem = document.getElementById("clogAlertItem");
+      const badge = document.getElementById("notifBadge");
+
+      const pumpNote = isPumpOn ? " [Pump is currently ON]" : " [Pump is OFF]";
+      irrItem.innerHTML = `${crop.alertText}<strong>${pumpNote}</strong>`;
+
+      let alertCount = 0;
+      if (crop.level === "low" || crop.level === "high") {
+        irrItem.className = "notif-item alert";
+        alertCount++;
+      } else {
+        irrItem.className = "notif-item info";
+      }
+
+      if (isClogged) {
+        clogItem.className = "notif-item alert";
+        clogItem.innerHTML = "⚠️ <strong>Clog Alert:</strong> Nozzle clog detected! Piezo sensor lost vibration — inspect sprinkler head.";
+        alertCount++;
+      } else {
+        clogItem.className = "notif-item info";
+        clogItem.innerHTML = "✅ <strong>Clog Alert:</strong> Sprinkler nozzle flow is normal. Piezo vibration active.";
+      }
+
+      badge.innerText = alertCount;
+      badge.style.display = alertCount > 0 ? "inline-block" : "none";
+    }
+
+    function openDashboard() {
+      document.getElementById("profileScreen").classList.remove("active");
+      document.getElementById("dashboardScreen").classList.add("active");
+      document.getElementById("notifBtn").classList.add("visible");
+    }
+
+    function openProfile() {
+      document.getElementById("dashboardScreen").classList.remove("active");
+      document.getElementById("profileScreen").classList.add("active");
+      document.getElementById("notifBtn").classList.remove("visible");
+      document.getElementById("notifDrawer").classList.remove("open");
+    }
+
+    function selectCrop(cropKey, btn) {
+      currentCropKey = cropKey;
+      const crop = cropPresets[cropKey];
+
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+
+      document.getElementById("cropBadge").innerText = `🌿 Crop: ${crop.name} (${crop.label})`;
+      document.getElementById("profileCropLabel").innerText = `${crop.name} (${crop.label} — ${crop.pct})`;
+
+      const ring = document.getElementById("moistureRing");
+      ring.className = `circle-wrap ${crop.level}`;
+      document.getElementById("moisturePct").innerText = crop.pct;
+      document.getElementById("moistureStatus").innerText = crop.label;
+      document.getElementById("moistureHint").innerText = crop.hint;
+
+      document.getElementById("fruitDot1").setAttribute("fill", crop.fruitColor);
+      document.getElementById("fruitDot2").setAttribute("fill", crop.fruitColor);
+
+      updateNotifications();
+    }
+
+    function togglePump() {
+      isPumpOn = !isPumpOn;
+      const btn = document.getElementById("pumpBtn");
+      const text = document.getElementById("pumpText");
+      const sub = document.getElementById("pumpSub");
+      const drops = document.getElementById("waterDrops");
+
+      if (isPumpOn) {
+        btn.classList.add("on");
+        btn.innerText = "ON";
+        text.innerText = "Sprinkler Running";
+        text.style.color = "#059663";
+        sub.innerText = "12V Pump Active · Auto-stop in 14:58";
+        drops.classList.add("active");
+      } else {
+        btn.classList.remove("on");
+        btn.innerText = "OFF";
+        text.innerText = "System OFF";
+        text.style.color = "#0f172a";
+        sub.innerText = "15-min emergency auto-shutoff ready";
+        drops.classList.remove("active");
+      }
+
+      updateNotifications();
+    }
+
+    function toggleClog() {
+      isClogged = !isClogged;
+      const card = document.getElementById("clogCard");
+      const title = document.getElementById("clogTitle");
+      const desc = document.getElementById("clogDesc");
+
+      if (isClogged) {
+        card.classList.add("alert");
+        title.innerText = "⚠️ Nozzle Clog Detected!";
+        desc.innerText = "Piezo vibration stopped — Check sprinkler head";
+      } else {
+        card.classList.remove("alert");
+        title.innerText = "✅ Nozzle Flow: Normal";
+        desc.innerText = "Piezo sensor detects steady vibration";
+      }
+
+      updateNotifications();
+    }
+
+    updateNotifications();
+  </script>
+</body>
+</html>
